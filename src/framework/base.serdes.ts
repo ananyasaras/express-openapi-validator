@@ -2,8 +2,8 @@ import { SerDes, SerDesSingleton } from './types';
 
 export const dateTime : SerDesSingleton = new SerDesSingleton({
   format : 'date-time',
-  serialize: (d: Date) => {
-    return d && d.toISOString();
+  serialize: (d: unknown) => {
+    return (d as Date) && (d as Date).toISOString();
   },
   deserialize: (s: string) => {
     return new Date(s);
@@ -12,8 +12,8 @@ export const dateTime : SerDesSingleton = new SerDesSingleton({
 
 export const date : SerDesSingleton = new SerDesSingleton({
   format : 'date',
-  serialize: (d: Date) => {
-    return d && d.toISOString().split('T')[0];
+  serialize: (d: unknown) => {
+    return (d as Date) && (d as Date).toISOString().split('T')[0];
   },
   deserialize: (s: string) => {
     return new Date(s);
