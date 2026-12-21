@@ -42,7 +42,7 @@ export class OpenAPISchemaValidator {
   } {
     const valid = this.validator(openapiDoc);
     if (!valid) {
-      return { errors: this.validator.errors };
+      return { errors: this.validator.errors as Array<ErrorObject> | null };
     } else {
       return { errors: [] };
     }
