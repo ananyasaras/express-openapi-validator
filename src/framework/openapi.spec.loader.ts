@@ -31,7 +31,7 @@ interface DiscoveredRoutes {
 // Sort routes by most specific to least specific i.e. static routes before dynamic
 // e.g. /users/my_route before /users/{id}
 // Exported for tests
-export const sortRoutes = (r1, r2) => {
+export const sortRoutes = (r1: RouteMetadata, r2: RouteMetadata) => {
   const e1 = r1.expressRoute.replace(/\/:/g, '/~');
   const e2 = r2.expressRoute.replace(/\/:/g, '/~');
   if (e1.startsWith(e2)) return -1;
