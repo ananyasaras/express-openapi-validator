@@ -1,6 +1,6 @@
 const cloneDeep: (
   value: OpenApiValidatorOpts['apiSpec'],
-) => OpenAPIV3.DocumentV3 | OpenAPIV3.DocumentV3_1 | string = require('lodash.clonedeep');
+) => OpenAPIV3.DocumentV3 | OpenAPIV3.DocumentV3_1 | string = require("lodash.clonedeep");
 import * as res from './resolvers';
 import { OpenApiValidator, OpenApiValidatorOpts } from './openapi.validator';
 import { OpenApiSpecLoader } from './framework/openapi.spec.loader';
