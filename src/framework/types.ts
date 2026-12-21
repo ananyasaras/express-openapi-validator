@@ -647,12 +647,12 @@ export class HttpError extends Error implements ValidationError {
     this.name = err.name;
     this.status = err.status;
     this.path = err.path;
-    this.message = err.message;
+    this.message = (err as Required<typeof err>).message;
     this.headers = err.headers;
     this.errors = err.errors ?? [
       {
         path: err.path,
-        message: err.message,
+        message: (err as Required<typeof err>).message,
       },
     ];
   }
@@ -783,7 +783,7 @@ export class InternalServerError extends HttpError {
   }) {
     super({
       status: err.overrideStatus || 500,
-      path: err.path,
+      path: (err as Required<typeof err>).path,
       name: 'Internal Server Error',
       message: err.message,
       errors: err.errors,
