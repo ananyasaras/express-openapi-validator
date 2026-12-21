@@ -40,7 +40,9 @@ export class OpenAPIFramework {
     });
 
     if (validateApiSpec) {
-      const apiDocValidation = validator.validate(apiDoc);
+      const apiDocValidation = validator.validate(apiDoc) as {
+        errors: NonNullable<ReturnType<typeof validator.validate>['errors']>;
+      };
 
       if (apiDocValidation.errors.length) {
         console.error(`${this.loggingPrefix}Validating schema`);
@@ -110,7 +112,7 @@ export class OpenAPIFramework {
   }
 
   private getBasePathsFromServers(
-    servers: OpenAPIV3.ServerObject[],
+    servers: OpenAPIV3.ServerObject[] | undefined,
   ): BasePath[] {
     if (!servers || servers.length === 0) {
       return [new BasePath({ url: '' })];
