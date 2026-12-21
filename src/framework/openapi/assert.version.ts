@@ -5,7 +5,7 @@
  * @returns destructured major and minor
  */
 export const assertVersion = (openApiVersion: string) => {
-  const [ok, major, minor] = /^(\d+)\.(\d+).(\d+)?$/.exec(openApiVersion);
+  const [ok, major, minor] = (/^(\d+)\.(\d+).(\d+)?$/ as { exec(string: string): RegExpExecArray }).exec(openApiVersion);
   
   if (!ok) { 
     throw Error('Version missing from OpenAPI specification')
