@@ -1,0 +1,53 @@
+name: ratchet-ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ci:
+    name: ratchet-ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: echo no build script
+      - name: Tests with coverage
+        run: npx --no-install nyc --reporter=lcov --reporter=text-summary --check-coverage=false npm test
+      - name: Ratchet check (strict-only errors must not rise)
+        run: |
+          count() { npx --no-install tsc --noEmit --pretty false "$@" | grep 'error TS' | grep -vc '^\.github/' || true; }
+          strict=$(count --strict)
+          base=$(count)
+          only=$((strict - base))
+          if [ "$only" -lt 0 ]; then only=0; fi
+          if [ "${RATCHET_COUNT_ONLY:-}" = 1 ]; then echo "$only"; exit 0; fi
+          baseline=$(sed -E 's/.*"total": *([0-9]+).*/\1/' .github/ratchet-baseline.json)
+          if git rev-parse -q --verify HEAD^1 >/dev/null 2>&1; then
+            tmp=$(mktemp -d)
+            git worktree add -q --detach "$tmp/parent" HEAD^1
+            ln -s "$PWD/node_modules" "$tmp/parent/node_modules"
+            parent=$(cd "$tmp/parent" && echo $(( $(count --strict) - $(count) )))
+            git worktree remove --force "$tmp/parent"
+            rm -rf "$tmp"
+            if [ "$parent" -lt 0 ]; then parent=0; fi
+            if [ "$parent" -lt "$baseline" ]; then baseline=$parent; fi
+          fi
+          echo "strict-only errors: $only (baseline $baseline)"
+          if [ "$only" -gt "$baseline" ]; then echo "Ratchet check failed: strict-only errors rose." >&2; exit 1; fi
+      - name: SonarQube scan
+        uses: sonarsource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
