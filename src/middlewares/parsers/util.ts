@@ -1,6 +1,9 @@
 import Ajv from 'ajv';
 import { OpenAPIV3 } from '../../framework/types';
 
+type Components = Required<OpenAPIV3.ComponentsObject>;
+type Param = OpenAPIV3.ParameterObject;
+
 export function dereferenceParameter(
   apiDocs: OpenAPIV3.DocumentV3 | OpenAPIV3.DocumentV3_1,
   parameter: OpenAPIV3.ReferenceObject | OpenAPIV3.ParameterObject,
@@ -10,9 +13,7 @@ export function dereferenceParameter(
   if (is$Ref(parameter)) {
     const p = <OpenAPIV3.ReferenceObject>parameter;
     const id = p.$ref.replace(/^.+\//i, '');
-    return <OpenAPIV3.ParameterObject>(
-      (apiDocs.components as Required<OpenAPIV3.ComponentsObject>).parameters[id]
-    );
+    return (apiDocs.components as Components).parameters[id] as Param;
   } else {
     return <OpenAPIV3.ParameterObject>parameter;
   }
@@ -50,7 +51,7 @@ export function normalizeParameter(
   const name =
     parameter.in === 'header' ? parameter.name.toLowerCase() : parameter.name;
 
-  return { name, schema: schema as OpenAPIV3.SchemaObject };
+  return { name, schema } as { name: string; schema: OpenAPIV3.SchemaObject };
 }
 
 function applyParameterStyle(param: OpenAPIV3.ParameterObject) {
