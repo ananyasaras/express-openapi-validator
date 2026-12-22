@@ -18,10 +18,16 @@ type SecuritySchemesMap = {
   [key: string]: OpenAPIV3.ReferenceObject | OpenAPIV3.SecuritySchemeObject;
 };
 
+type AuthScheme = OpenAPIV3.SecuritySchemeObject & {
+  name: string;
+  scheme?: string;
+  in?: string;
+};
+
 interface SecurityHandlerResult {
   success: boolean;
   status?: number;
-  error?: any;
+  error?: unknown;
   attempted?: boolean; // true if AuthValidator.validate() passed for this scheme and the handler was called
 }
 
@@ -57,7 +63,7 @@ export function security(
 
     const openapi = <OpenApiRequestMetadata>req.openapi;
     // use the local security object or fallback to api doc's security or undefined
-    const securities: OpenAPIV3.SecurityRequirementObject[] =
+    const securities: OpenAPIV3.SecurityRequirementObject[] | undefined =
       openapi.schema.security ?? apiDoc.security;
 
     const path: string = openapi.openApiRoute;
@@ -103,9 +109,10 @@ export function security(
         throw errorToThrow;
       }
     } catch (e) {
-      const message = e?.error?.message || 'unauthorized';
+      const error = e as { error?: { message?: string }; status: number };
+      const message = error?.error?.message || 'unauthorized';
       const err = HttpError.create({
-        status: e.status,
+        status: error.status,
         path: path,
         message: message,
       });
@@ -169,7 +176,7 @@ class SecuritySchemes {
               const message = `a security handler for '${securityKey}' does not exist`;
               throw new InternalServerError({ message });
             }
-            new AuthValidator(req, scheme, scopes).validate();
+            new AuthValidator(req, <AuthScheme>scheme, scopes).validate();
             // If we reach here, AuthValidator did not report validation errors for this scheme
             validatorPassed = true;
             // expected handler results are:
@@ -187,9 +194,10 @@ class SecuritySchemes {
               throw Error();
             }
           } catch (e) {
+            const error = e as { status?: number };
             return {
               success: false,
-              status: e.status ?? 401,
+              status: error.status ?? 401,
               error: e,
               attempted: validatorPassed,
             };
@@ -207,7 +215,11 @@ class AuthValidator {
   private path: string;
   private scopes: string[];
 
-  constructor(req: OpenApiRequest, scheme, scopes: string[] = []) {
+  constructor(
+    req: OpenApiRequest,
+    scheme: AuthScheme,
+    scopes: string[] = [],
+  ) {
     const openapi = <OpenApiRequestMetadata>req.openapi;
     this.req = req;
     this.scheme = scheme;
