@@ -26,7 +26,7 @@ export function multipart(
     if (shouldHandle(Ajv, req)) {
       try {
         await new Promise<void>((resolve, reject) => {
-          mult.any()(req, res, (err) => {
+          mult.any()(req, res, (err: Error | null) => {
             if (err) {
               reject(error(req, err));
             } else {
@@ -48,14 +48,14 @@ export function multipart(
                 // for example { "files": 5 }
                 const count_by_fieldname = (<Express.Multer.File[]>req.files)
                   .map((file) => file.fieldname)
-                  .reduce((acc, curr) => {
+                  .reduce<Record<string, number>>((acc, curr) => {
                     acc[curr] = (acc[curr] || 0) + 1;
                     return acc;
                   }, {});
     
                 // add file(s) to body
                 Object.entries(count_by_fieldname).forEach(
-                  ([fieldname, count]: [string, number]) => {
+                  ([fieldname, count]) => {
                     // TODO maybe also check in the api doc if it is a single upload or multiple
                     const is_multiple = count > 1;
                     req.body[fieldname] = is_multiple
@@ -78,7 +78,10 @@ export function multipart(
   };
 }
 
-function shouldHandle(Ajv, req: OpenApiRequest): boolean {
+function shouldHandle(
+  Ajv: ReturnType<typeof createRequestAjv>,
+  req: OpenApiRequest,
+): boolean | undefined {
   const reqContentType = req.headers['content-type'];
   if (isMultipart(req) && reqContentType?.includes('multipart/form-data')) {
     return true;
@@ -94,7 +97,7 @@ function shouldHandle(Ajv, req: OpenApiRequest): boolean {
   const content = <{ [media: string]: OpenAPIV3.MediaTypeObject }>bodyContent;
   const contentTypes = Object.entries(content);
   for (const [contentType, mediaType] of contentTypes) {
-    if (!contentType.includes(reqContentType)) continue;
+    if (!contentType.includes(reqContentType as string)) continue;
     const mediaTypeSchema = <any>mediaType?.schema;
     const schema = mediaTypeSchema?.$ref
       ? Ajv.getSchema(mediaTypeSchema.$ref)
