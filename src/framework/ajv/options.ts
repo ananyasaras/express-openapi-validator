@@ -2,6 +2,7 @@ import {
   NormalizedOpenApiValidatorOpts,
   Options,
   RequestValidatorOptions,
+  SerDesMap,
   ValidateRequestOpts,
   ValidateResponseOpts,
 } from '../types';
@@ -54,8 +55,8 @@ export class AjvOptions {
       validateFormats,
       serDes,
       ajvFormats,
-    } = this.options;
-    const serDesMap = {};
+    } = this.options as Required<NormalizedOpenApiValidatorOpts>;
+    const serDesMap: SerDesMap = {};
     for (const serDesObject of serDes) {
       if (!serDesMap[serDesObject.format]) {
         serDesMap[serDesObject.format] = serDesObject;
