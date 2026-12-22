@@ -1,7 +1,7 @@
 import { zipObject } from './util';
 import { pathToRegexp } from 'path-to-regexp';
 import { Response, NextFunction } from 'express';
-import { OpenApiContext } from '../framework/openapi.context';
+import { OpenApiContext, RoutePair } from '../framework/openapi.context';
 import {
   BadRequest,
   MethodNotAllowed,
@@ -74,7 +74,9 @@ export function applyOpenApiMetadata(
   function lookupRoute(
     req: OpenApiRequest,
     useRequestUrl: boolean,
-  ): OpenApiRequestMetadata {
+  ): (Omit<OpenApiRequestMetadata, 'schema'> & {
+    schema: OpenAPIV3.OperationObject | undefined;
+  }) | null {
     const path = (useRequestUrl ? req.url : req.originalUrl).split('?')[0];
     const strict = !!req.app.enabled('strict routing');
     const sensitive = !!req.app.enabled('case sensitive routing');
@@ -95,11 +97,25 @@ export function applyOpenApiMetadata(
       const matchedRoute = regexp.exec(path);
       if (matchedRoute) {
         const [expressRoute, methods] = routes[i];
-        const { openApiRoute } = openApiContext.routePair(expressRoute);
+        const { openApiRoute } = openApiContext.routePair(
+          expressRoute,
+        ) as Required<RoutePair>;
         const pathKey = openApiRoute.substring((<any>methods).basePath.length);
-        const method = req.method.toLowerCase();
-        const schema = openApiContext.apiDoc.paths[pathKey][method];
-        const _schema = responseApiDoc?.paths[pathKey][method];
+        const method = req.method.toLowerCase() as
+          | 'get'
+          | 'put'
+          | 'post'
+          | 'delete'
+          | 'options'
+          | 'head'
+          | 'patch'
+          | 'trace';
+        const schema = (
+          openApiContext.apiDoc as Required<typeof openApiContext.apiDoc>
+        ).paths[pathKey][method];
+        const _schema = (responseApiDoc as Required<typeof responseApiDoc>)?.paths[
+          pathKey
+        ][method];
         const paramKeys = keys.map((k) => k.name);
         try {
           const paramsVals = matchedRoute.slice(1).map(decodeURIComponent);
