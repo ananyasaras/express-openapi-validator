@@ -7,7 +7,7 @@ import { AjvInstance } from "../types";
 export const factoryAjv = (version: string, options: Options): AjvInstance => {
   const { minor } = assertVersion(version)
 
-  let ajvInstance: AjvInstance
+  let ajvInstance!: AjvInstance
 
   if (minor === '0') {
     ajvInstance = new AjvDraft4(options);
