@@ -12,7 +12,7 @@ interface ServerUrlValues {
 export class BasePath {
   public readonly variables: ServerUrlVariables = {};
   public readonly expressPath: string = '';
-  private allPaths: string[] = null;
+  private allPaths: string[] | null = null;
 
   constructor(server: OpenAPIV3.ServerObject) {
     // break the url into parts
@@ -59,7 +59,7 @@ export class BasePath {
     if (this.allPaths) return this.allPaths;
     // TODO performance optimization
     // ignore variables that are not part of path params
-    const allParams = Object.entries(this.variables).reduce((acc, v) => {
+    const allParams = Object.entries(this.variables).reduce<Record<string, string>[][]>((acc, v) => {
       const [key, value] = v;
       const params = value.enum.map(e => ({
         [key]: e,
@@ -81,12 +81,12 @@ export class BasePath {
   }
 
   private findUrlPath(u: string): string {
-    const findColonSlashSlash = p => {
+    const findColonSlashSlash: (p: string) => number = p => {
       const r = /:\/\//.exec(p);
       if (r) return r.index;
       return -1;
     };
-    const findFirstSlash = p => {
+    const findFirstSlash: (p: string) => number = p => {
       const r = /\//.exec(p);
       if (r) return r.index;
       return -1;
@@ -104,10 +104,10 @@ export class BasePath {
   }
 }
 
-function cartesian(...arg) {
-  const r = [],
+function cartesian(...arg: Record<string, string>[][]): Record<string, string>[] {
+  const r: Record<string, string>[] = [],
     max = arg.length - 1;
-  function helper(obj, i: number) {
+  function helper(obj: Record<string, string>, i: number) {
     const values = arg[i];
     for (var j = 0, l = values.length; j < l; j++) {
       const a = { ...obj };
