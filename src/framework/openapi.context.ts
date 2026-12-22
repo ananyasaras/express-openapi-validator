@@ -5,10 +5,15 @@ export interface RoutePair {
   expressRoute: string;
   openApiRoute: string;
 }
+interface RouteDetails {
+  _openApiRoute: string;
+  _expressRoute: string;
+  [method: string]: string | OpenAPIV3.OperationObject | undefined;
+}
 export class OpenApiContext {
   public readonly apiDoc: OpenAPIV3.DocumentV3 | OpenAPIV3.DocumentV3_1;
-  public readonly expressRouteMap = {};
-  public readonly openApiRouteMap = {};
+  public readonly expressRouteMap: Record<string, RouteDetails> = {};
+  public readonly openApiRouteMap: Record<string, RouteDetails> = {};
   public readonly routes: RouteMetadata[] = [];
   public readonly ignoreUndocumented: boolean;
   public readonly useRequestUrl: boolean;
@@ -45,7 +50,7 @@ export class OpenApiContext {
     return typeof this.ignorePaths === 'function' ? this.ignorePaths(path) : this.ignorePaths?.test(path);
   }
 
-  public routePair(route: string): RoutePair {
+  public routePair(route: string): RoutePair | null {
     const methods = this.methods(route);
     if (methods) {
       return {
@@ -69,7 +74,17 @@ export class OpenApiContext {
       const { basePath, expressRoute, openApiRoute, method } = route;
       const routeMethods = this.expressRouteMap[expressRoute];
       const pathKey = openApiRoute.substring(basePath.length);
-      const schema = this.apiDoc.paths[pathKey][method.toLowerCase()];
+      const schema = (this.apiDoc.paths as OpenAPIV3.PathsObject)[pathKey][
+        method.toLowerCase() as
+          | 'get'
+          | 'put'
+          | 'post'
+          | 'delete'
+          | 'options'
+          | 'head'
+          | 'patch'
+          | 'trace'
+      ];
       if (routeMethods) {
         routeMethods[route.method] = schema;
       } else {
