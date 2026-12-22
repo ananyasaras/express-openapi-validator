@@ -81,12 +81,12 @@ export class BasePath {
   }
 
   private findUrlPath(u: string): string {
-    const findColonSlashSlash = (p: string) => {
+    const findColonSlashSlash: (p: string) => number = p => {
       const r = /:\/\//.exec(p);
       if (r) return r.index;
       return -1;
     };
-    const findFirstSlash = (p: string) => {
+    const findFirstSlash: (p: string) => number = p => {
       const r = /\//.exec(p);
       if (r) return r.index;
       return -1;
