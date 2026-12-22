@@ -1,6 +1,9 @@
 import Ajv from 'ajv';
 import { OpenAPIV3 } from '../../framework/types';
 
+type Components = Required<OpenAPIV3.ComponentsObject>;
+type Param = OpenAPIV3.ParameterObject;
+
 export function dereferenceParameter(
   apiDocs: OpenAPIV3.DocumentV3 | OpenAPIV3.DocumentV3_1,
   parameter: OpenAPIV3.ReferenceObject | OpenAPIV3.ParameterObject,
@@ -10,7 +13,7 @@ export function dereferenceParameter(
   if (is$Ref(parameter)) {
     const p = <OpenAPIV3.ReferenceObject>parameter;
     const id = p.$ref.replace(/^.+\//i, '');
-    return <OpenAPIV3.ParameterObject>apiDocs.components.parameters[id];
+    return (apiDocs.components as Components).parameters[id] as Param;
   } else {
     return <OpenAPIV3.ParameterObject>parameter;
   }
@@ -26,8 +29,11 @@ export function normalizeParameter(
   let schema;
   if (is$Ref(parameter)) {
     schema = dereferenceSchema(ajv, parameter['$ref']);
-  } else if (parameter?.schema?.['$ref']) {
-    schema = dereferenceSchema(ajv, parameter.schema['$ref']);
+  } else if ((parameter?.schema as OpenAPIV3.ReferenceObject)?.['$ref']) {
+    schema = dereferenceSchema(
+      ajv,
+      (parameter.schema as OpenAPIV3.ReferenceObject)['$ref'],
+    );
   } else {
     schema = parameter.schema;
   }
@@ -45,7 +51,7 @@ export function normalizeParameter(
   const name =
     parameter.in === 'header' ? parameter.name.toLowerCase() : parameter.name;
 
-  return { name, schema };
+  return { name, schema } as { name: string; schema: OpenAPIV3.SchemaObject };
 }
 
 function applyParameterStyle(param: OpenAPIV3.ParameterObject) {
@@ -79,7 +85,7 @@ function applyParameterExplode(param: OpenAPIV3.ParameterObject) {
 export function dereferenceSchema(ajv: Ajv, ref: string) {
   // TODO cache schemas - so that we don't recurse every time
   const derefSchema = ajv.getSchema(ref);
-  if (derefSchema?.['$ref']) {
+  if ((derefSchema as typeof derefSchema & { $ref?: string })?.['$ref']) {
     return dereferenceSchema(ajv, '');
   }
   return derefSchema?.schema;
@@ -87,6 +93,6 @@ export function dereferenceSchema(ajv: Ajv, ref: string) {
 
 function is$Ref(
   parameter: OpenAPIV3.ParameterObject | OpenAPIV3.ReferenceObject,
-): boolean {
+): parameter is OpenAPIV3.ReferenceObject {
   return parameter.hasOwnProperty('$ref');
 }
