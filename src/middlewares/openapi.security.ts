@@ -109,10 +109,9 @@ export function security(
         throw errorToThrow;
       }
     } catch (e) {
-      const error = e as { error?: { message?: string }; status: number };
-      const message = error?.error?.message || 'unauthorized';
+      const message = (e as { error?: { message?: string }; status: number })?.error?.message || 'unauthorized';
       const err = HttpError.create({
-        status: error.status,
+        status: (e as { error?: { message?: string }; status: number }).status,
         path: path,
         message: message,
       });
@@ -194,10 +193,9 @@ class SecuritySchemes {
               throw Error();
             }
           } catch (e) {
-            const error = e as { status?: number };
             return {
               success: false,
-              status: error.status ?? 401,
+              status: (e as { status?: number }).status ?? 401,
               error: e,
               attempted: validatorPassed,
             };
@@ -211,7 +209,7 @@ class SecuritySchemes {
 
 class AuthValidator {
   private req: OpenApiRequest;
-  private scheme;
+  private scheme: AuthScheme;
   private path: string;
   private scopes: string[];
 
